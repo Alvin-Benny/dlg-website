@@ -1,7 +1,11 @@
 // Development Legacy Group — site behaviour
 
-// TODO: set this to DLG's real enquiries address once confirmed.
-const CONTACT_EMAIL = "enquiries@example.com.au";
+// Formspree endpoint that delivers form submissions to DLG's inbox,
+// e.g. "https://formspree.io/f/abcdwxyz". Leave empty until the form is set up.
+const FORM_ENDPOINT = "https://formspree.io/f/xvkrzowe";
+
+// Public enquiries address shown in the footer. Leave empty to hide it.
+const CONTACT_EMAIL = "";
 
 (function () {
   document.documentElement.classList.remove("no-js");
@@ -53,16 +57,25 @@ const CONTACT_EMAIL = "enquiries@example.com.au";
   // Footer year and email
   document.getElementById("year").textContent = new Date().getFullYear();
   document.querySelectorAll(".js-email").forEach((a) => {
+    if (!CONTACT_EMAIL) {
+      a.closest("p").remove();
+      return;
+    }
     a.href = "mailto:" + CONTACT_EMAIL;
     a.textContent = CONTACT_EMAIL;
   });
 
-  // Contact form: validates, then opens the visitor's mail client.
-  // Swap this for a form service (e.g. Formspree) or a backend endpoint when ready.
+  // Contact form: validates, then posts to Formspree, which emails DLG.
   const form = document.getElementById("contact-form");
   const status = form.querySelector(".form-status");
+  const submitBtn = form.querySelector("button[type=submit]");
 
-  form.addEventListener("submit", (e) => {
+  const setStatus = (text, isError) => {
+    status.textContent = text;
+    status.classList.toggle("is-error", isError);
+  };
+
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     let valid = true;
     form.querySelectorAll("[required]").forEach((input) => {
@@ -72,26 +85,34 @@ const CONTACT_EMAIL = "enquiries@example.com.au";
     });
 
     if (!valid) {
-      status.textContent = "Please complete your name, a valid email and a message.";
-      status.classList.add("is-error");
+      setStatus("Please complete your name, a valid email and a message.", true);
+      return;
+    }
+
+    if (!FORM_ENDPOINT) {
+      setStatus("Our enquiry form isn't available just yet. Please check back soon.", true);
       return;
     }
 
     const data = new FormData(form);
-    const subject = `Website enquiry — ${data.get("enquiry")}`;
-    const body = [
-      `Name: ${data.get("name")}`,
-      `Email: ${data.get("email")}`,
-      `Phone: ${data.get("phone") || "—"}`,
-      `Enquiry type: ${data.get("enquiry")}`,
-      "",
-      data.get("message"),
-    ].join("\n");
+    data.append("_subject", `Website enquiry: ${data.get("enquiry")}`);
 
-    window.location.href =
-      `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    submitBtn.disabled = true;
+    setStatus("Sending…", false);
 
-    status.classList.remove("is-error");
-    status.textContent = "Thank you — your email client should now open with your enquiry.";
+    try {
+      const res = await fetch(FORM_ENDPOINT, {
+        method: "POST",
+        body: data,
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) throw new Error(res.statusText);
+      form.reset();
+      setStatus("Thank you — your enquiry has been sent. We'll be in touch shortly.", false);
+    } catch (err) {
+      setStatus("Sorry, something went wrong sending your enquiry. Please try again shortly.", true);
+    } finally {
+      submitBtn.disabled = false;
+    }
   });
 })();
