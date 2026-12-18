@@ -377,8 +377,8 @@
             <span>Message</span>
             <textarea name="message" rows="5" required></textarea>
           </label>
-          <!-- Spam trap: hidden from people, filled in by bots; Formspree drops those submissions -->
-          <input type="text" name="_gotcha" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <!-- Spam trap: hidden from people, ticked by bots; Web3Forms drops those submissions -->
+          <input type="checkbox" name="botcheck" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
           <button type="submit" class="btn btn-primary">Send enquiry</button>
           <p class="form-status" role="status" aria-live="polite"></p>
         </form>

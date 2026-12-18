@@ -1,8 +1,9 @@
 // Development Legacy Group — site behaviour
 
-// Formspree endpoint that delivers form submissions to DLG's inbox,
-// e.g. "https://formspree.io/f/abcdwxyz". Leave empty until the form is set up.
-const FORM_ENDPOINT = "https://formspree.io/f/xvkrzowe";
+// Web3Forms access key that delivers form submissions to DLG's inbox.
+// Get one at web3forms.com for the receiving address. Leave empty until it's set up.
+const WEB3FORMS_KEY = "57678a3e-d888-4cf4-afcb-59702b3140f5";
+const FORM_ENDPOINT = "https://api.web3forms.com/submit";
 
 // Public enquiries address shown in the footer. Leave empty to hide it.
 const CONTACT_EMAIL = "enquiry@developmentlegacygroup.com";
@@ -65,7 +66,7 @@ const CONTACT_EMAIL = "enquiry@developmentlegacygroup.com";
     a.textContent = CONTACT_EMAIL;
   });
 
-  // Contact form: validates, then posts to Formspree, which emails DLG.
+  // Contact form: validates, then posts to Web3Forms, which emails DLG.
   const form = document.getElementById("contact-form");
   const status = form.querySelector(".form-status");
   const submitBtn = form.querySelector("button[type=submit]");
@@ -89,13 +90,15 @@ const CONTACT_EMAIL = "enquiry@developmentlegacygroup.com";
       return;
     }
 
-    if (!FORM_ENDPOINT) {
+    if (!WEB3FORMS_KEY) {
       setStatus("Our enquiry form isn't available just yet. Please check back soon.", true);
       return;
     }
 
     const data = new FormData(form);
-    data.append("_subject", `Website enquiry: ${data.get("enquiry")}`);
+    data.append("access_key", WEB3FORMS_KEY);
+    data.append("subject", `Website enquiry: ${data.get("enquiry")}`);
+    data.append("from_name", "Development Legacy Group website");
 
     submitBtn.disabled = true;
     setStatus("Sending…", false);
@@ -106,7 +109,8 @@ const CONTACT_EMAIL = "enquiry@developmentlegacygroup.com";
         body: data,
         headers: { Accept: "application/json" },
       });
-      if (!res.ok) throw new Error(res.statusText);
+      const result = await res.json();
+      if (!res.ok || !result.success) throw new Error(result.message || res.statusText);
       form.reset();
       setStatus("Thank you — your enquiry has been sent. We'll be in touch shortly.", false);
     } catch (err) {
