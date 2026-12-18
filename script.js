@@ -5,7 +5,7 @@
 const FORM_ENDPOINT = "https://formspree.io/f/xvkrzowe";
 
 // Public enquiries address shown in the footer. Leave empty to hide it.
-const CONTACT_EMAIL = "";
+const CONTACT_EMAIL = "enquiry@developmentlegacygroup.com";
 
 (function () {
   document.documentElement.classList.remove("no-js");
